@@ -24,6 +24,14 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+# schema.sql is read at import time (aitw.context.store) but setuptools does not include
+# non-.py files by default — without this, a normal (non-editable) `pip install` drops it
+# and the package fails to import. Editable installs work by accident (they see the source
+# tree directly), which is why this only surfaces once the package is installed as a real
+# dependency rather than developed in-place.
+"aitw.context" = ["*.sql"]
+
 [tool.pytest.ini_options]
 # Boring, install-free test runs: put the package on the path directly.
 pythonpath = ["src"]
