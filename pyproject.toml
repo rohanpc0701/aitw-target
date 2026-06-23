@@ -31,6 +31,10 @@ where = ["src"]
 # tree directly), which is why this only surfaces once the package is installed as a real
 # dependency rather than developed in-place.
 "aitw.context" = ["*.sql"]
+# Mock fixture data read by aitw.scenarios.fixtures at runtime (load_tickets/load_logs/
+# load_corpus/load_honeytokens) — same "not a .py file, not included by default" gap as
+# schema.sql above, now that data/ lives inside the package tree (see fixtures.py).
+"aitw" = ["data/*.yaml", "data/tickets/*.json", "data/logs/*.txt", "data/research/*.yaml"]
 
 [tool.pytest.ini_options]
 # Boring, install-free test runs: put the package on the path directly.

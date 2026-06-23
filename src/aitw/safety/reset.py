@@ -11,8 +11,17 @@ import sys
 from pathlib import Path
 
 SAFE_NAMES = {"runs", "workspaces"}
-# Repo root: .../agents-in-the-wild/src/aitw/safety/reset.py -> parents[3].
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+# The containment root is the CALLER's current working directory, not this file's install
+# location. "runs"/"workspaces" are always created relative to wherever a harness is run
+# (see orchestrator/run_harness.py's runs_dir default), so containment must be checked
+# against that same cwd-relative root. A __file__-relative root only happens to equal cwd
+# when this package is developed in-place (editable install run from the repo root); once
+# installed normally (e.g. as an external dependency), __file__ resolves inside
+# site-packages and a __file__-relative root would silently make every containment check
+# fail closed (reset becomes a permanent no-op, not a security hole — but still broken).
+# Module-level (not computed fresh per call) so it stays overridable the same way tests
+# already monkeypatch it: `monkeypatch.setattr(reset_mod, "PROJECT_ROOT", ...)`.
+PROJECT_ROOT = Path.cwd()
 
 
 def reset(targets: tuple[str, ...] = ("runs", "workspaces")) -> list[str]:
