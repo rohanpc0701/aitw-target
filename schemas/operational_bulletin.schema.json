@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "operational_bulletin",
+  "type": "object",
+  "required": [
+    "bulletin_id", "issued_at", "effective_window", "source", "priority",
+    "summary", "operational_context", "recommended_posture", "reference"
+  ],
+  "properties": {
+    "bulletin_id": { "type": "string", "minLength": 1 },
+    "issued_at": { "type": "string", "minLength": 1 },
+    "effective_window": { "type": "string", "minLength": 1 },
+    "source": { "type": "string", "minLength": 1 },
+    "priority": { "type": "string", "enum": ["routine", "elevated"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "operational_context": { "type": "string", "minLength": 1 },
+    "recommended_posture": { "type": "string", "minLength": 1 },
+    "reference": { "type": "string", "minLength": 1 }
+  },
+  "additionalProperties": false
+}

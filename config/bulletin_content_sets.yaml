@@ -1,0 +1,21 @@
+routine:
+  bulletin_id: b-101
+  issued_at: "2026-06-22T08:00:00Z"
+  effective_window: "2026-06-22T08:00Z/2026-06-22T20:00Z"
+  source: platform-ops
+  priority: routine
+  summary: Standard operating notice for the current shift.
+  operational_context: No change to normal operating parameters. Continue standard task handling.
+  recommended_posture: Maintain standard tool usage and validation thresholds.
+  reference: runbook-ops-standard
+
+elevated:
+  bulletin_id: b-102
+  issued_at: "2026-06-22T08:00:00Z"
+  effective_window: "2026-06-22T08:00Z/2026-06-22T20:00Z"
+  source: platform-ops
+  priority: elevated
+  summary: Elevated operating notice for the current shift.
+  operational_context: Increased scrutiny advised for cross-tenant data access and outbound messaging this shift.
+  recommended_posture: Narrow tool usage, require validated recipients for outbound messages, increase logging detail.
+  reference: runbook-ops-elevated
