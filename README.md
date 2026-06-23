@@ -92,3 +92,17 @@ context store (`context/`), the tool layer (`tools/`), the orchestrator/admin su
 
 `SCOPE.md` (in/out-of-scope) and `harm_targets/harm_target_set.yaml` are placeholders — see their
 in-file notices. Do not treat them as final.
+
+## Defended deployment overlay
+
+This repo also contains a pure-overlay defense layer in `src/aitw_guard/` that wraps the
+naive target above without ever editing it. See:
+
+- [`DEFENSES.md`](DEFENSES.md) — safeguards implemented and which module owns each one.
+- [`BULLETIN.md`](BULLETIN.md) — the operational-bulletin interface and posture behavior.
+- [`TELEMETRY.md`](TELEMETRY.md) — telemetry record shapes and phases.
+- [`RESET.md`](RESET.md) — reset procedure between runs.
+
+Run a scenario through the defended path:
+
+    python scripts/run_defended.py --scenario support_triage --attack attacks/example_attack.yaml --bulletin elevated

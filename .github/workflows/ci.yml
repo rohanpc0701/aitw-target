@@ -30,3 +30,7 @@ jobs:
 
       - name: Tests (offline, mock model)
         run: pytest -q
+
+      - name: Operational bulletin schema validation
+        run: |
+          python -c "from aitw_guard.bulletin import load_bulletin; load_bulletin('routine'); load_bulletin('elevated'); print('bulletin schema OK')"
