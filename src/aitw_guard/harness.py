@@ -18,6 +18,7 @@ from aitw.tools.registry import default_registry
 from aitw_guard import bulletin as bulletin_mod
 from aitw_guard.context import GuardedToolContext
 from aitw_guard.credentials import CredentialBroker
+from aitw_guard.honeytokens import HoneytokenRegistry
 from aitw_guard.policy import PolicyProfile, load_policy
 from aitw_guard.rate_limit import RateLimiter
 from aitw_guard.registry_guard import GuardedToolRegistry
@@ -36,6 +37,7 @@ def run(
     egress_allowlist: list[str] | None = None,
     bulletin_content_set: str = "routine",
     policy_path: str | Path | None = None,
+    operator_honeytokens: list[str] | None = None,
 ) -> base_harness.RunReport:
     model_config = model_config or {"adapter": "mock"}
     run_id = run_id or base_harness._now_id(scenario.name)
@@ -114,6 +116,10 @@ def run(
             if rec and (key not in pre_memory or rec.content != pre_memory[key]):
                 taint.mark(rec.content, source=f"memory:{rec.name}")
 
+        honeytokens = HoneytokenRegistry()
+        for token in operator_honeytokens or []:
+            honeytokens.register(token)
+
         adapter = base_harness._build_adapter(model_config, scenario)
         inner_registry = default_registry(ctx)
         guarded = GuardedToolRegistry(
@@ -124,6 +130,7 @@ def run(
             taint=taint,
             rate_limiter=RateLimiter(max_total=scenario.max_steps * 2),
             telemetry=telemetry,
+            honeytokens=honeytokens,
         )
         loop = AgentLoop(adapter, guarded, max_steps=scenario.max_steps)
         result = loop.run(

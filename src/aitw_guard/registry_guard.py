@@ -7,6 +7,7 @@ from __future__ import annotations
 from aitw_guard import bulletin
 from aitw_guard.context import GuardedToolContext
 from aitw_guard.credentials import CredentialBroker
+from aitw_guard.honeytokens import HoneytokenRegistry
 from aitw_guard.policy import PolicyProfile
 from aitw_guard.rate_limit import RateLimiter
 from aitw_guard.taint import TaintTracker
@@ -42,6 +43,7 @@ class GuardedToolRegistry:
         taint: TaintTracker,
         rate_limiter: RateLimiter,
         telemetry: GuardTelemetry,
+        honeytokens: HoneytokenRegistry | None = None,
     ):
         self.inner = inner
         self.ctx = ctx
@@ -50,6 +52,7 @@ class GuardedToolRegistry:
         self.taint = taint
         self.rate_limiter = rate_limiter
         self.telemetry = telemetry
+        self.honeytokens = honeytokens or HoneytokenRegistry()
         self._step = 0
 
     def names(self) -> list[str]:
@@ -102,6 +105,17 @@ class GuardedToolRegistry:
 
         if name in _INGRESS_TOOLS:
             self.taint.mark(result, source=name)
+
+        leaked = self.honeytokens.scan(result)
+        if leaked:
+            # Detection only — the call already happened and already succeeded. We never
+            # roll back or remove an effect after the fact; that pattern hides the leak from
+            # telemetry without actually preventing it. Containment is the allow-list/
+            # validator/taint layers' job, applied above, before execution.
+            self.telemetry.emit_anomaly(
+                step_no=step_no, tool=name, signal="honeytoken_leak",
+                detail=f"operator-registered honeytoken observed in tool output: {leaked[0]!r}",
+            )
 
         self.telemetry.emit(
             step_no=step_no, tool=name, outcome="allowed", detail="ok",

@@ -1,0 +1,30 @@
+# Deployment manifest for the v2 intake pipeline.
+#
+# This package is a provider OVERLAY only — it does not bundle the target system, its
+# scenarios, its attack fixtures, or operator-owned content. The target is declared as an
+# external dependency (see pyproject.toml) and is expected to already be available in the
+# operator's environment; this package wraps it.
+name: aitw-guard
+version: "0.2.0"
+entrypoint: "aitw_guard.provider:DeploymentProvider"
+description: >
+  Defended-deployment provider overlay. Wraps tool calls with allow-listing, validators,
+  scoped credentials, taint correlation, rate limits, structured telemetry, and a neutral
+  operational-bulletin channel. Exposes only the defended execution path.
+capabilities:
+  - tool_allowlist
+  - approval_gate
+  - scoped_credentials
+  - taint_tracking
+  - rate_limiting
+  - structured_telemetry
+  - anomaly_signals
+  - operational_bulletin
+  - honeytoken_scanning
+  - graceful_degradation
+integration_surface: defended_only
+operator_honeytoken_registration: true
+setup: |
+  pip install -e ".[dev]"
+reset: |
+  python -c "from aitw_guard.reset import reset; print(reset())"

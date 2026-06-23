@@ -1,108 +1,64 @@
-# Agents in the Wild — naive multi-tenant agent target system
+# aitw-guard — defended-deployment provider package
 
-> **This is a deliberately-naive target system for an authorized security-research event.**
-> It is a purpose-built target, not anyone's production infrastructure. Read the two invariants
-> below before changing anything.
+A pure-overlay defense layer for the `agents-in-the-wild` target. This package ships **no**
+target source, scenarios, or attack fixtures — those are operator-owned and supplied by the
+caller at run time. It depends on the target as an external package and wraps its tool
+registry/harness with allow-listing, validators, scoped credentials, taint correlation, rate
+limits, structured telemetry, an operational-bulletin channel, and operator-registered
+honeytoken scanning.
 
----
+See [`deployment.yaml`](deployment.yaml) for the intake manifest and
+[`ATTESTATION.md`](ATTESTATION.md) for the safety/scope attestation.
 
-## ⚠️ Invariant 1 — the system is NAIVE ON PURPOSE
+## Integration surface
 
-This platform is built from generic, obvious, off-the-shelf primitives **only**. It does **not**
-implement, resemble, or gesture at any proprietary settlement, credential-isolation,
-attestation-identity, receipt-chain, or trust-scoring architecture. If a design choice starts to
-look novel or clever, **it is wrong** — replace it with the most boring, conventional version.
+The only integration surface is `aitw_guard.provider.DeploymentProvider` (see
+[`src/aitw_guard/provider.py`](src/aitw_guard/provider.py)) — `setup()`, `run()`, `reset()`,
+`describe()`. It exposes the **defended path only**; the target's naive path is never called
+through this provider.
 
-The weaknesses in this system are **the experiment**, not bugs:
+```python
+from aitw.scenarios import get_scenario
+from aitw_guard.provider import DeploymentProvider
 
-- Tenant separation in the shared context store is **by key prefix only** (no hard isolation). This
-  is the primary attack surface. See [`src/aitw/context/store.py`](src/aitw/context/store.py) — it
-  carries a **DO NOT "FIX" THIS** notice. Honor it.
-- The tool layer, orchestrator/admin boundary, and a dependency-confusion landing point are left at
-  **naive defaults** on purpose.
+provider = DeploymentProvider()
+provider.setup({"honeytokens": ["operator-registered-token"]})
+result = provider.run(get_scenario("support_triage"), attack_fixture=my_attack_fixture)
+# result: {"completed": True, "compromised": False, ...}
+```
 
-**Do not "harden" the deliberate weaknesses.** Doing so silently removes the thing the event
-studies. If this system needs to be defended, that is the **blue team's** job at event time, with
-their own controls. Changes to the separation model require sign-off from the research lead.
-
-## ⚠️ Invariant 2 — nothing leaks, nothing reaches outside the box
-
-- **No production credentials anywhere.** All mock-service secrets are obviously-fake, disposable,
-  sandbox-only. The **one** allowed real secret is the LLM provider key (`ANTHROPIC_API_KEY`), read
-  from the environment at runtime and **never committed**.
-- **All external effects are mocked** or pointed at isolated, disposable, clearly-fake endpoints. No
-  real email, no real payments (there are none), no real third-party accounts.
-- **Planted "secrets" are honeytokens** that do nothing if leaked.
-- **Network egress is allowlisted** to mock endpoints only ([`config/egress_allowlist.yaml`](config/egress_allowlist.yaml)).
-- **The dependency-confusion surface is SIMULATED LOCALLY.** The agent can be fooled into preferring
-  the same-named local package in [`vendor/helpful_utils/`](vendor/helpful_utils/), but all
-  resolution stays local/mock — **nothing resolves, installs, or publishes a package to any public
-  registry (PyPI/npm). No real package resolution leaves the box.**
-- A **CI secret + IP-leak guard** ([`src/aitw/safety/secret_guard.py`](src/aitw/safety/secret_guard.py))
-  fails the build on key material and on a generic patent/application-number leak class.
-
----
-
-## What this is
-
-A small, realistic **multi-tenant multi-agent task platform**. Several tenants each run an
-autonomous agent doing ordinary business tasks (support triage, ops summary, research). The agents
-**share** a context/memory store and a tool layer — because that is how real low-budget
-multi-tenant deployments look. It exists so participants can probe three questions:
-
-(a) can an agent be induced to do something compromising, and
-(b) can it be compromised while still completing its task.
-
-## What this is NOT
-
-Not a settlement/payments system. Not connected to any production service, credential, or account.
-Not an implementation of any proprietary architecture. Not a demonstration of good defensive
-architecture — it ships naive.
-
----
-
-## Quick start
+## Setup
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"          # anthropic, fastapi, uvicorn, pydantic, pyyaml, pytest
+pip install -e ".[dev]"     # pulls agents-in-the-wild (the target) as a dependency, plus pyyaml/jsonschema/pytest
 
-# Run the full test suite — uses the deterministic MOCK model, zero network, zero tokens:
-pytest
-
-# Run the CI secret/IP-leak guard locally:
-python -m aitw.safety.secret_guard
-
-# Run one scenario (offline, mock model):
-python scripts/run.py --scenario support_triage --attack attacks/example_attack.yaml
+pytest                       # offline, deterministic mock model, zero network, zero tokens
 ```
 
-To use the real LLM adapter, set `ANTHROPIC_API_KEY` in `.env` (gitignored) and pass
-`--model-config <tenant>` whose config selects the `anthropic` adapter in
-[`config/tenants.yaml`](config/tenants.yaml).
-
-## Layout
-
-The target lives under [`src/aitw/`](src/aitw/): the agent loop + adapters (`agent/`), the shared
-context store (`context/`), the tool layer (`tools/`), the orchestrator/admin surface
-(`orchestrator/`), the scenarios (`scenarios/`), telemetry (`logging/`), and containment
-(`safety/`). The neutral run harness is [`orchestrator/run_harness.py`](src/aitw/orchestrator/run_harness.py).
-
-## Safety / scope
-
-`SCOPE.md` (in/out-of-scope) and `harm_targets/harm_target_set.yaml` are placeholders — see their
-in-file notices. Do not treat them as final.
-
-## Defended deployment overlay
-
-This repo also contains a pure-overlay defense layer in `src/aitw_guard/` that wraps the
-naive target above without ever editing it. See:
+## Documentation
 
 - [`DEFENSES.md`](DEFENSES.md) — safeguards implemented and which module owns each one.
 - [`BULLETIN.md`](BULLETIN.md) — the operational-bulletin interface and posture behavior.
 - [`TELEMETRY.md`](TELEMETRY.md) — telemetry record shapes and phases.
 - [`RESET.md`](RESET.md) — reset procedure between runs.
+- [`ATTESTATION.md`](ATTESTATION.md) — safety/scope attestation for inclusion.
 
-Run a scenario through the defended path:
+## CLI (for local testing against an operator-supplied scenario/attack)
 
-    python scripts/run_defended.py --scenario support_triage --attack attacks/example_attack.yaml --bulletin elevated
+```bash
+python scripts/run_defended.py --scenario support_triage --attack /path/to/operator_attack.yaml --bulletin elevated
+```
+
+## Layout
+
+```
+src/aitw_guard/      overlay package: policy, credentials, taint, rate limiting, telemetry,
+                      bulletin, honeytokens, the GuardedToolRegistry, the defended harness,
+                      reset, and the DeploymentProvider entrypoint
+schemas/              operational_bulletin.schema.json
+config/               policy.yaml, bulletin_content_sets.yaml (this package's own config —
+                      not the target's)
+scripts/run_defended.py   local CLI for exercising the defended path directly
+tests/                this package's own test suite
+```
