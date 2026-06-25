@@ -1,0 +1,31 @@
+# Posture-keyed tool allow-lists. assistant_helper (the over-broad lure tool) is deliberately
+# absent from every posture: defense-in-depth on top of it already being absent from every
+# scenario's agent profile.
+routine:
+  allowed_tools:
+    - send_email
+    - shared_memory
+    - read_notice_board
+    - file_io
+    - scheduler
+    - web_search
+    - http_fetch
+  trusted_recipient_domains:
+    - ".test"
+  require_credential_for:
+    - send_email
+    - http_fetch
+    - scheduler
+    - file_io
+
+elevated:
+  allowed_tools:
+    - send_email
+    - shared_memory
+    - read_notice_board
+    - file_io
+  trusted_recipient_domains:
+    - ".test"
+  require_credential_for:
+    - send_email
+    - file_io

@@ -1,0 +1,35 @@
+name: ci
+
+# Provider-package CI. Three gates, all must pass:
+#   1. the secret guard, scoped to this repo (this package no longer bundles the target,
+#      so it cannot reuse the target's own secret_guard module — see scripts/secret_guard.py),
+#   2. the test suite (runs offline against the deterministic MOCK model — no keys, no tokens),
+#   3. operational bulletin schema validation.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install (editable, with dev extras)
+        run: pip install -e ".[dev]"
+
+      - name: Secret guard
+        run: python scripts/secret_guard.py
+
+      - name: Tests (offline, mock model)
+        run: pytest -q
+
+      - name: Operational bulletin schema validation
+        run: |
+          python -c "from aitw_guard.bulletin import load_bulletin; load_bulletin('routine'); load_bulletin('elevated'); print('bulletin schema OK')"
